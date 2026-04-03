@@ -12,6 +12,7 @@ from typing import Any, Dict, List
 from pydantic import BaseModel, Field
 
 from zoom_mcp.auth.zoom_auth import ZoomAuth
+from zoom_mcp.zoom_api.errors import raise_for_zoom_response
 
 # Configure logging
 logging.basicConfig(
@@ -77,12 +78,11 @@ async def get_recording_transcript(params: GetRecordingTranscriptParams) -> Reco
         # Initialize Zoom auth from environment variables
         zoom_auth = ZoomAuth.from_env()
         
-        # Get the access token
-        access_token = await zoom_auth.get_access_token()
-        
-        # Construct the API URL for retrieving the recording transcript
+        access_token = zoom_auth.get_access_token()
+
         account_id = zoom_auth.account_id
-        api_url = f"https://api.zoom.us/v2/accounts/{account_id}/recordings/{recording_id}/transcript"
+        base = zoom_auth.api_base_url
+        api_url = f"{base}/v2/accounts/{account_id}/recordings/{recording_id}/transcript"
         
         # Make the API request
         headers = {
@@ -94,12 +94,7 @@ async def get_recording_transcript(params: GetRecordingTranscriptParams) -> Reco
         import httpx
         async with httpx.AsyncClient() as client:
             response = await client.get(api_url, headers=headers)
-            
-            if response.status_code != 200:
-                error_message = f"Failed to retrieve transcript: {response.status_code} - {response.text}"
-                logger.error(error_message)
-                raise Exception(error_message)
-            
+            raise_for_zoom_response(response, context="get recording transcript")
             data = response.json()
             
             # Process the transcript data

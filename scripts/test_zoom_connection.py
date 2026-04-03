@@ -7,13 +7,32 @@ This script tests the connection to the Zoom API using the ZoomAuth class.
 
 import os
 import sys
-import json
-from datetime import datetime
+from datetime import datetime, timedelta
+
+from dotenv import load_dotenv
 
 # Add the src directory to the Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+load_dotenv()
+
 from src.zoom_mcp.auth.zoom_auth import ZoomAuth
+
+
+def _print_scope_hint(response) -> None:
+    """If Zoom returns a scope error, explain how to fix it in the Marketplace."""
+    try:
+        body = response.json()
+    except Exception:
+        return
+    code = body.get("code")
+    message = (body.get("message") or "").lower()
+    if code == 4711 or "does not contain scopes" in message:
+        print(
+            "\n  → Fix: Zoom App Marketplace → your Server-to-Server OAuth app → Scopes → "
+            "add the scopes mentioned in the message above → save → re-activate the app if prompted."
+        )
+
 
 def test_oauth_token():
     """Test getting an OAuth token."""
@@ -52,6 +71,7 @@ def test_account_settings(token):
             return True
         else:
             print(f"❌ Failed to access user information: {response.text}")
+            _print_scope_hint(response)
             return False
     except Exception as e:
         print(f"❌ Error accessing user information: {str(e)}")
@@ -66,8 +86,7 @@ def test_recordings_access(token):
         return False
     
     import httpx
-    from datetime import datetime, timedelta
-    
+
     # Get user information first to get user ID
     try:
         user_response = httpx.get(
@@ -77,6 +96,7 @@ def test_recordings_access(token):
         
         if user_response.status_code != 200:
             print(f"❌ Failed to get user information: {user_response.text}")
+            _print_scope_hint(user_response)
             return False
             
         user_data = user_response.json()
@@ -111,6 +131,7 @@ def test_recordings_access(token):
             return True
         else:
             print(f"❌ Failed to access recordings: {response.text}")
+            _print_scope_hint(response)
             return False
     except Exception as e:
         print(f"❌ Error accessing recordings: {str(e)}")

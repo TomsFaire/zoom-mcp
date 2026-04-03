@@ -15,6 +15,11 @@ This project implements an MCP server that enables Claude to connect to Zoom, re
 - Manage Zoom resources through a standardized API
 - Debug mode for troubleshooting API connections
 
+## Documentation
+
+- [Configuration, scopes, and Cursor MCP](docs/configuration.md)
+- [Zoom Rooms fleet roadmap (phased plan)](docs/zoom-rooms-roadmap.md)
+
 ## Installation
 
 ### Prerequisites
@@ -97,9 +102,10 @@ The authentication flow:
 2. Click "Develop" in the top-right corner and select "Build App"
 3. Choose "Server-to-Server OAuth" app type
 4. Fill in the required information for your app
-5. In the "Scopes" section, add the following scopes:
-   - `user:read:admin` (required for basic user information)
-   - Additional scopes as needed for your specific use case
+5. In the "Scopes" section, add at least:
+   - **`user:read:user:admin`** or **`user:read:user`** — required for `GET /users/me` (used by the connection test script)
+   - **Cloud recording** scopes that match how this app calls the API (e.g. list/read recordings and transcripts). Add the ones Zoom lists for those endpoints in the scope picker.
+6. Save changes and **activate** the app again if Zoom asks (new scopes only apply to new tokens).
 
 ### Running Tests
 ```bash
@@ -125,6 +131,7 @@ If you encounter issues with the Zoom API connection:
 2. **Permission Errors**
    - Check that your account has the required permissions
    - Verify that the scopes requested match the endpoints you're trying to access
+   - Error **4711** (“does not contain scopes”) means the app is fine but the token lacks a scope: add it on the app in the Marketplace, then request a **new** token (wait for cache expiry or restart the MCP so auth fetches again)
 
 3. **Account ID Issues**
    - Make sure you're using the correct Account ID from your Zoom account profile

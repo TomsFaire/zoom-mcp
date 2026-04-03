@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 from pydantic import BaseModel
 
 from zoom_mcp.auth.zoom_auth import ZoomAuth
+from zoom_mcp.zoom_api.errors import raise_for_zoom_response
 
 # Configure logging
 logging.basicConfig(
@@ -51,15 +52,14 @@ class RecordingResource:
             Dict containing the list of recordings
         """
         try:
-            # Get the access token
-            access_token = await self.auth_manager.get_access_token()
-            
-            # Construct the API URL
+            access_token = self.auth_manager.get_access_token()
+
             account_id = self.auth_manager.account_id
             if not account_id:
                 raise ValueError("Account ID is required but not provided in auth manager")
-                
-            api_url = f"https://api.zoom.us/v2/accounts/{account_id}/recordings"
+
+            base = self.auth_manager.api_base_url
+            api_url = f"{base}/v2/accounts/{account_id}/recordings"
             
             # Add query parameters
             query_params = {}
@@ -80,12 +80,7 @@ class RecordingResource:
             import httpx
             async with httpx.AsyncClient() as client:
                 response = await client.get(api_url, headers=headers, params=query_params)
-                
-                if response.status_code != 200:
-                    error_message = f"Failed to list recordings: {response.status_code} - {response.text}"
-                    logger.error(error_message)
-                    raise Exception(error_message)
-                
+                raise_for_zoom_response(response, context="list recordings")
                 return response.json()
         
         except Exception as e:
@@ -103,15 +98,14 @@ class RecordingResource:
             Dict containing the recording details
         """
         try:
-            # Get the access token
-            access_token = await self.auth_manager.get_access_token()
-            
-            # Construct the API URL
+            access_token = self.auth_manager.get_access_token()
+
             account_id = self.auth_manager.account_id
             if not account_id:
                 raise ValueError("Account ID is required but not provided in auth manager")
-                
-            api_url = f"https://api.zoom.us/v2/accounts/{account_id}/recordings/{recording_id}"
+
+            base = self.auth_manager.api_base_url
+            api_url = f"{base}/v2/accounts/{account_id}/recordings/{recording_id}"
             
             # Make the API request
             headers = {
@@ -123,12 +117,7 @@ class RecordingResource:
             import httpx
             async with httpx.AsyncClient() as client:
                 response = await client.get(api_url, headers=headers)
-                
-                if response.status_code != 200:
-                    error_message = f"Failed to get recording: {response.status_code} - {response.text}"
-                    logger.error(error_message)
-                    raise Exception(error_message)
-                
+                raise_for_zoom_response(response, context="get recording")
                 return response.json()
         
         except Exception as e:
